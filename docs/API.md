@@ -1,6 +1,6 @@
 # OmniBridge Relay API Reference
 
-Base URL: `{{RELAY_URL}}` (replace with your deployment). Protocol version `1.0`.
+Base URL: `https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run` (replace with your deployment). Protocol version `1.0`.
 All JSON. Every error uses the envelope
 `{ "error": { "code": string, "message": string, "details"?: any }, "request_id": string }`.
 

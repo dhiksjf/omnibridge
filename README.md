@@ -8,7 +8,7 @@ through a small cloud relay, with your explicit approval for anything
 sensitive. The PC connects **outbound only**; there is no shell access, no
 open ports, and no way for the AI to approve its own requests.
 
-- **Relay:** `{{RELAY_URL}}` (`GET /health` → `status: "ok"`)
+- **Relay:** `https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run` (`GET /health` → `status: "ok"`)
 - **Downloads:** https://github.com/dhiksjf/omnibridge/releases/tag/v1.0.0
   — `OmniBridge.exe` (portable) and `OmniBridge-Setup-1.0.0.exe` (per-user installer)
 - **For AI clients:** [`docs/AI_INSTRUCTIONS.md`](docs/AI_INSTRUCTIONS.md) → also shipped as the root `AI_INSTRUCTIONS.md` and as a release asset. Give that file to your AI; it contains the full pairing flow, API, tools, and rules.

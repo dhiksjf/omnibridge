@@ -6,8 +6,8 @@ discover its tools, submit tasks, handle approvals, and read results is here.
 You do not need the desktop app open in front of you beyond the pairing/approval
 prompts the human user answers.
 
-- **Relay base URL:** `{{RELAY_URL}}`
-- **Protocol version:** `1.0` (`GET {{RELAY_URL}}/health` returns it live)
+- **Relay base URL:** `https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run`
+- **Protocol version:** `1.0` (`GET https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/health` returns it live)
 - **Desktop app (user installs it):** `OmniBridge.exe` —
   https://github.com/dhiksjf/omnibridge/releases/download/v1.0.0/OmniBridge.exe
 - **Installer:** `OmniBridge-Setup-1.0.0.exe` —
@@ -47,7 +47,7 @@ Pairing requires the user, who is running the OmniBridge desktop app:
 2. You claim the code:
 
    ```http
-   POST {{RELAY_URL}}/v1/pairing/claim
+   POST https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/pairing/claim
    Content-Type: application/json
 
    { "code": "ABCD-EFGH", "client_name": "your-name" }
@@ -78,7 +78,7 @@ Pairing requires the user, who is running the OmniBridge desktop app:
 5. Poll (every `poll_after_ms`) until the claim resolves:
 
    ```http
-   GET {{RELAY_URL}}/v1/pairing/claims/{claim_id}?secret={claim_secret}
+   GET https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/pairing/claims/{claim_id}?secret={claim_secret}
    ```
 
    or send the secret as header `X-Claim-Secret: {claim_secret}` instead of the
@@ -137,7 +137,7 @@ kept stable across pairings so the user recognises you.
 ## Step 3 — Discover the device and its tools
 
 ```http
-GET {{RELAY_URL}}/v1/devices
+GET https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/devices
 ```
 ```json
 { "devices": [ { "device_id": "…", "name": "…", "os": "Windows …",
@@ -146,15 +146,15 @@ GET {{RELAY_URL}}/v1/devices
 ```
 
 ```http
-GET {{RELAY_URL}}/v1/devices/{device_id}/tools
+GET https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/devices/{device_id}/tools
 ```
 Returns the tools the device itself reported (`source: "device"`: name,
 category, level, description, argument schema) — prefer this over the static
 catalog, because the user may have disabled categories.
 
 ```http
-GET {{RELAY_URL}}/v1/tools            # static catalog (23 tools, 11 permission categories)
-GET {{RELAY_URL}}/v1/tools/{name}     # one catalog entry (404 UNKNOWN_OPERATION if absent)
+GET https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/tools            # static catalog (23 tools, 11 permission categories)
+GET https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/tools/{name}     # one catalog entry (404 UNKNOWN_OPERATION if absent)
 ```
 
 Check `online` before submitting: tasks submitted while the device is offline
@@ -165,7 +165,7 @@ online.
 ## Step 4 — Submit a task
 
 ```http
-POST {{RELAY_URL}}/v1/tasks
+POST https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/tasks
 Authorization: Bearer {access_token}
 Content-Type: application/json
 
@@ -247,7 +247,7 @@ with `PERMISSION_DISABLED`. Levels themselves cannot be changed remotely.
 ## Step 5 — Read the result (polling)
 
 ```http
-GET {{RELAY_URL}}/v1/tasks/{task_id}/result
+GET https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/tasks/{task_id}/result
 ```
 
 - While pending: `202` number with `{ task_id, status, done: false, progress,
@@ -288,7 +288,7 @@ user — flag it and stop.
 ## Step 7 — Cancel a task
 
 ```http
-POST {{RELAY_URL}}/v1/tasks/{task_id}/cancel
+POST https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/tasks/{task_id}/cancel
 ```
 
 - `QUEUED` / `WAITING_FOR_APPROVAL` → `CANCELLED` immediately; nothing ran.
@@ -341,12 +341,12 @@ reconnecting (polling is the source of truth).
 ## Session housekeeping
 
 ```http
-GET  {{RELAY_URL}}/v1/sessions/current           # your session summary
-POST {{RELAY_URL}}/v1/sessions/current/revoke    # revoke yourself → 401 afterwards
-GET  {{RELAY_URL}}/v1/audit?limit=100&offset=0   # audit events visible to your session
-GET  {{RELAY_URL}}/v1/tasks?status=RUNNING       # your tasks (status filter optional)
-GET  {{RELAY_URL}}/v1/tasks/{task_id}            # one task record
-GET  {{RELAY_URL}}/health                        # no auth: relay status + counts
+GET  https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/sessions/current           # your session summary
+POST https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/sessions/current/revoke    # revoke yourself → 401 afterwards
+GET  https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/audit?limit=100&offset=0   # audit events visible to your session
+GET  https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/tasks?status=RUNNING       # your tasks (status filter optional)
+GET  https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/v1/tasks/{task_id}            # one task record
+GET  https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run/health                        # no auth: relay status + counts
 ```
 
 ## Errors — the envelope
@@ -375,7 +375,7 @@ reads 600 · device reads 600 · pairing-code creation 20 · pairing claims 10 p
 ## Worked example (JavaScript / Node ≥ 18, global fetch)
 
 ```js
-const RELAY = '{{RELAY_URL}}';
+const RELAY = 'https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run';
 
 // 1. Claim a pairing code the user is reading from the desktop app.
 const claim = await (await fetch(`${RELAY}/v1/pairing/claim`, {
@@ -450,5 +450,5 @@ for (;;) {
     means re-pairing is required; don't hammer the claim endpoint (rate
     limited) — ask the user for a fresh code.
 
-*Relay: `{{RELAY_URL}}` · protocol 1.0 · agent 1.0.0 · full API reference in the
+*Relay: `https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run` · protocol 1.0 · agent 1.0.0 · full API reference in the
 repository `docs/API.md` (github.com/dhiksjf/omnibridge).*

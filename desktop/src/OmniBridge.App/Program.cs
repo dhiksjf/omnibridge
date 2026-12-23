@@ -110,7 +110,7 @@ internal static class Program
     public const string AppVersion = OmniBridgeAgent.AgentVersion;
 
     /// <summary>Public relay used as the default suggestion in the setup wizard.</summary>
-    public const string DefaultRelayUrl = "https://omnibridge-relay.koyeb.app";
+    public const string DefaultRelayUrl = "https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run";
 
     public static string DefaultConfigDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OmniBridge");

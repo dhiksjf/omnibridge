@@ -7,7 +7,7 @@ public relay, self-hosting alternatives, and configuration.
 
 ## Public relay (Koyeb)
 
-- **URL:** `{{RELAY_URL}}` — `GET /health` returns
+- **URL:** `https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run` — `GET /health` returns
   `{ status: "ok", service: "omnibridge-relay", … }`.
 - **GitHub:** `github.com/dhiksjf/omnibridge`, branch `main`.
 - **Koyeb shape:** new app `omnibridge` → service `relay` (WEB), git source

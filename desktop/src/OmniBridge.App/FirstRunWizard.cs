@@ -215,7 +215,7 @@ internal sealed class FirstRunWizard : Form
         var relayCard = new RoundedPanel { Location = new Point(36, 292), Size = new Size(726, 168) };
         p2.Controls.Add(relayCard);
         relayCard.Controls.Add(Caption("ABOUT THE RELAY", 22, 18));
-        relayCard.Controls.Add(BulletLine("Default: the OmniBridge public relay (omnibridge-relay.koyeb.app).", 22, 50));
+        relayCard.Controls.Add(BulletLine("Default: the OmniBridge public relay (omnibridge-relay-v1-e8cfab1d.cloud.mistral.run).", 22, 50));
         relayCard.Controls.Add(BulletLine("Self-hosting: deploy the server/ folder with Docker and point this URL at your own instance.", 22, 82));
         relayCard.Controls.Add(BulletLine("Transport: https:// is required (http:// is accepted only for localhost during testing).", 22, 114));
 

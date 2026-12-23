@@ -91,7 +91,7 @@ public static class RelayUrl
         var raw = (input ?? "").Trim();
         if (raw.Length == 0)
         {
-            error = "Enter the relay URL, for example https://omnibridge-relay.koyeb.app";
+            error = "Enter the relay URL, for example https://omnibridge-relay-v1-e8cfab1d.cloud.mistral.run";
             return false;
         }
         if (!raw.Contains("://", StringComparison.Ordinal))
