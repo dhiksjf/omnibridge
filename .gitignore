@@ -1,0 +1,41 @@
+# Dependencies & build output
+node_modules/
+server/dist/
+server/data/
+server/coverage/
+desktop/**/bin/
+desktop/**/obj/
+desktop/publish/
+tests/**/bin/
+tests/**/obj/
+desktop-build/
+dist/
+coverage/
+*.log
+
+# Local runtime state
+data/
+.env
+.env.*
+tests/tmp/
+.pytest_cache/
+__pycache__/
+
+# Secrets / credentials / keys
+*.pfx
+*.p12
+*.pem
+*.key
+secrets/
+credentials/
+identity.bin
+config.json
+
+# IDE / OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+.DS_Store
+Thumbs.db

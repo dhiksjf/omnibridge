@@ -1,0 +1,32 @@
+{
+  "name": "omnibridge-relay",
+  "version": "1.0.0",
+  "description": "OmniBridge cloud relay: authenticated pairing, task routing and WebSocket messaging between AI clients and Windows devices.",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "sync-protocol": "node ../scripts/sync-shared.mjs",
+    "prebuild": "node ../scripts/sync-shared.mjs",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "dev": "node --import tsx src/index.ts",
+    "pretest": "node ../scripts/sync-shared.mjs",
+    "test": "node --import tsx --test --test-force-exit ../tests/server/*.test.ts"
+  },
+  "dependencies": {
+    "@fastify/cors": "^10.0.2",
+    "@fastify/websocket": "^11.0.2",
+    "fastify": "^5.2.1",
+    "ws": "^8.18.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.5",
+    "@types/ws": "^8.5.13",
+    "tsx": "^4.19.3",
+    "typescript": "^5.7.3"
+  }
+}

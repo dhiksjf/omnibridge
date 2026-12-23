@@ -1,0 +1,716 @@
+{
+  "protocol_version": "1.0",
+  "description": "Canonical OmniBridge tool catalog. This file is the single source of truth for tool names, argument schemas and permission metadata. The relay serves it from GET /v1/tools and the Windows agent reports the same catalog (with live availability) in its device hello message.",
+  "permission_levels": {
+    "1": "Automatic - executed without prompting when the category is enabled locally on the device.",
+    "2": "Approval required - the local user must approve the exact request in the OmniBridge desktop app before it runs.",
+    "3": "Restricted - refused for remote AI requests. Cannot be enabled or approved remotely."
+  },
+  "permission_categories": [
+    { "id": "file_read", "name": "File reading", "default_level": 1, "default_enabled": true },
+    { "id": "file_create", "name": "File creation", "default_level": 1, "default_enabled": true },
+    { "id": "file_edit", "name": "File editing", "default_level": 2, "default_enabled": true },
+    { "id": "file_delete", "name": "File deletion", "default_level": 2, "default_enabled": true },
+    { "id": "project_build", "name": "Project builds", "default_level": 1, "default_enabled": true },
+    { "id": "project_test", "name": "Project testing", "default_level": 1, "default_enabled": true },
+    { "id": "app_interaction", "name": "Application interaction", "default_level": 2, "default_enabled": true },
+    { "id": "terminal", "name": "Terminal operations", "default_level": 1, "default_enabled": true },
+    { "id": "network", "name": "Network access", "default_level": 2, "default_enabled": true },
+    { "id": "installation", "name": "Installation operations", "default_level": 3, "default_enabled": false },
+    { "id": "system_config", "name": "System configuration", "default_level": 3, "default_enabled": false }
+  ],
+  "tools": [
+    {
+      "name": "fs.list",
+      "title": "List directory",
+      "description": "List files and directories inside a directory. Paths are resolved against the configured workspace; paths outside the workspace require explicit local approval.",
+      "category": "file_read",
+      "level": 1,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string", "default": ".", "description": "Directory to list, relative to the workspace root." },
+          "include_hidden": { "type": "boolean", "default": false, "description": "Include dotfiles and hidden entries." }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "type": { "type": "string", "enum": ["file", "directory"] },
+                "size": { "type": "integer" },
+                "modified_at": { "type": "string" }
+              }
+            }
+          },
+          "entry_count": { "type": "integer" },
+          "truncated": { "type": "boolean" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-list-1", "device_id": "<device_id>", "operation": "fs.list", "arguments": { "path": "." }, "reason": "Inspect the project root." }
+      ]
+    },
+    {
+      "name": "fs.stat",
+      "title": "File metadata",
+      "description": "Return metadata for a file or directory (type, size, timestamps, attributes).",
+      "category": "file_read",
+      "level": 1,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string", "description": "File or directory path, relative to the workspace root." }
+        },
+        "required": ["path"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "type": { "type": "string", "enum": ["file", "directory"] },
+          "size": { "type": "integer" },
+          "created_at": { "type": "string" },
+          "modified_at": { "type": "string" },
+          "readonly": { "type": "boolean" },
+          "inside_workspace": { "type": "boolean" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-stat-1", "device_id": "<device_id>", "operation": "fs.stat", "arguments": { "path": "package.json" } }
+      ]
+    },
+    {
+      "name": "fs.read",
+      "title": "Read text file",
+      "description": "Read a UTF-8 text file inside the workspace. Binary files are rejected with BINARY_FILE. Files matching sensitive patterns (.env, *.pem, *.key, credentials, etc.) are restricted and always refused. Use offset and limit to page through large files.",
+      "category": "file_read",
+      "level": 1,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "offset": { "type": "integer", "minimum": 0, "default": 0, "description": "Byte offset to start reading from." },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 1048576, "default": 65536, "description": "Maximum number of bytes to read." }
+        },
+        "required": ["path"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "size": { "type": "integer" },
+          "offset": { "type": "integer" },
+          "bytes_read": { "type": "integer" },
+          "content": { "type": "string" },
+          "truncated": { "type": "boolean" },
+          "encoding": { "type": "string" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-read-1", "device_id": "<device_id>", "operation": "fs.read", "arguments": { "path": "README.md", "limit": 8192 } }
+      ]
+    },
+    {
+      "name": "fs.search",
+      "title": "Search files",
+      "description": "Search text files under a directory for a literal string or regular expression. Skips binary files, symlinks and heavy build directories (node_modules, .git, bin, obj, dist, target, .venv).",
+      "category": "file_read",
+      "level": 1,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "query": { "type": "string", "minLength": 1 },
+          "path": { "type": "string", "default": "." },
+          "glob": { "type": "string", "default": "*", "description": "File name filter, for example *.ts or *.cs." },
+          "regex": { "type": "boolean", "default": false },
+          "case_sensitive": { "type": "boolean", "default": false },
+          "max_results": { "type": "integer", "minimum": 1, "maximum": 500, "default": 100 }
+        },
+        "required": ["query"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "path": { "type": "string" },
+                "line": { "type": "integer" },
+                "column": { "type": "integer" },
+                "text": { "type": "string" }
+              }
+            }
+          },
+          "match_count": { "type": "integer" },
+          "files_scanned": { "type": "integer" },
+          "truncated": { "type": "boolean" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-search-1", "device_id": "<device_id>", "operation": "fs.search", "arguments": { "query": "TODO", "glob": "*.cs", "max_results": 20 } }
+      ]
+    },
+    {
+      "name": "fs.write",
+      "title": "Create or overwrite file",
+      "description": "Create a new text file (automatic when the file does not exist) or overwrite an existing file (requires local approval). Parent directories are created when create_parents is true.",
+      "category": "file_create",
+      "level": 1,
+      "dynamic_level": "Level 2 when the target file already exists (category file_edit).",
+      "destructive": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "content": { "type": "string" },
+          "create_parents": { "type": "boolean", "default": true }
+        },
+        "required": ["path", "content"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "bytes_written": { "type": "integer" },
+          "created": { "type": "boolean" },
+          "inside_workspace": { "type": "boolean" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-write-1", "device_id": "<device_id>", "operation": "fs.write", "arguments": { "path": "notes/todo.md", "content": "# TODO\n" }, "reason": "Create a task note." }
+      ]
+    },
+    {
+      "name": "fs.edit",
+      "title": "Edit text file",
+      "description": "Replace an exact text fragment in an existing UTF-8 text file. Always requires local approval.",
+      "category": "file_edit",
+      "level": 2,
+      "destructive": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "find": { "type": "string", "minLength": 1 },
+          "replace": { "type": "string" },
+          "all": { "type": "boolean", "default": false, "description": "Replace every occurrence instead of exactly one." }
+        },
+        "required": ["path", "find", "replace"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "replacements": { "type": "integer" },
+          "bytes_written": { "type": "integer" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-edit-1", "device_id": "<device_id>", "operation": "fs.edit", "arguments": { "path": "src/app.ts", "find": "PORT = 3000", "replace": "PORT = 8080" }, "reason": "Update the default port." }
+      ]
+    },
+    {
+      "name": "fs.mkdir",
+      "title": "Create directory",
+      "description": "Create a directory (including parents).",
+      "category": "file_create",
+      "level": 1,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": { "path": { "type": "string" } },
+        "required": ["path"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "path": { "type": "string" }, "created": { "type": "boolean" } }
+      },
+      "examples": [
+        { "task_id": "ex-mkdir-1", "device_id": "<device_id>", "operation": "fs.mkdir", "arguments": { "path": "reports" } }
+      ]
+    },
+    {
+      "name": "fs.rename",
+      "title": "Rename or move file",
+      "description": "Rename a file or directory (same volume). Requires local approval.",
+      "category": "file_edit",
+      "level": 2,
+      "destructive": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "new_path": { "type": "string" }
+        },
+        "required": ["path", "new_path"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "from": { "type": "string" }, "to": { "type": "string" } }
+      },
+      "examples": [
+        { "task_id": "ex-rename-1", "device_id": "<device_id>", "operation": "fs.rename", "arguments": { "path": "old.txt", "new_path": "new.txt" } }
+      ]
+    },
+    {
+      "name": "fs.copy",
+      "title": "Copy file or directory",
+      "description": "Copy a file or directory inside the workspace. Requires local approval.",
+      "category": "file_edit",
+      "level": 2,
+      "destructive": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "destination": { "type": "string" },
+          "overwrite": { "type": "boolean", "default": false }
+        },
+        "required": ["path", "destination"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "from": { "type": "string" },
+          "to": { "type": "string" },
+          "type": { "type": "string", "enum": ["file", "directory"] },
+          "bytes_copied": { "type": "integer" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-copy-1", "device_id": "<device_id>", "operation": "fs.copy", "arguments": { "path": "README.md", "destination": "docs/README.copy.md" } }
+      ]
+    },
+    {
+      "name": "fs.move",
+      "title": "Move file or directory",
+      "description": "Move a file or directory to a new path. Requires local approval.",
+      "category": "file_edit",
+      "level": 2,
+      "destructive": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "destination": { "type": "string" },
+          "overwrite": { "type": "boolean", "default": false }
+        },
+        "required": ["path", "destination"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": { "from": { "type": "string" }, "to": { "type": "string" } }
+      },
+      "examples": [
+        { "task_id": "ex-move-1", "device_id": "<device_id>", "operation": "fs.move", "arguments": { "path": "draft.md", "destination": "docs/draft.md" } }
+      ]
+    },
+    {
+      "name": "fs.delete",
+      "title": "Delete file or directory",
+      "description": "Delete a single file or a directory. Directories require recursive=true. Always requires local approval. The workspace root itself cannot be deleted. Requires local approval.",
+      "category": "file_delete",
+      "level": 2,
+      "destructive": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "recursive": { "type": "boolean", "default": false }
+        },
+        "required": ["path"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "deleted": { "type": "boolean" },
+          "type": { "type": "string", "enum": ["file", "directory"] }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-delete-1", "device_id": "<device_id>", "operation": "fs.delete", "arguments": { "path": "tmp/old.log" }, "reason": "Remove a stale build log." }
+      ]
+    },
+    {
+      "name": "project.report",
+      "title": "Generate project report",
+      "description": "Generate a structured report of a project directory: file/directory counts, detected languages, build and dependency files, and a bounded directory tree.",
+      "category": "file_read",
+      "level": 1,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string", "default": "." },
+          "max_depth": { "type": "integer", "minimum": 1, "maximum": 6, "default": 3 }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "root": { "type": "string" },
+          "generated_at": { "type": "string" },
+          "totals": { "type": "object" },
+          "languages": { "type": "object" },
+          "build_files": { "type": "array", "items": { "type": "string" } },
+          "dependency_files": { "type": "array", "items": { "type": "string" } },
+          "tree": { "type": "array", "items": { "type": "string" } },
+          "summary": { "type": "string" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-report-1", "device_id": "<device_id>", "operation": "project.report", "arguments": { "path": ".", "max_depth": 2 } }
+      ]
+    },
+    {
+      "name": "dev.inspect",
+      "title": "Inspect development environment of a project",
+      "description": "Inspect a project directory: detected project types (dotnet, node, python, rust, go, java, cpp, ...), build files, dependency files, source file counts, git presence and suggested build/test commands.",
+      "category": "file_read",
+      "level": 1,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": { "path": { "type": "string", "default": "." } },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "project_types": { "type": "array", "items": { "type": "string" } },
+          "build_files": { "type": "array", "items": { "type": "string" } },
+          "dependency_files": { "type": "array", "items": { "type": "string" } },
+          "source_file_count": { "type": "integer" },
+          "top_level": { "type": "array", "items": { "type": "object" } },
+          "git": { "type": "object" },
+          "suggested_commands": { "type": "array", "items": { "type": "string" } }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-inspect-1", "device_id": "<device_id>", "operation": "dev.inspect", "arguments": { "path": "." } }
+      ]
+    },
+    {
+      "name": "dev.logs",
+      "title": "Tail an application log",
+      "description": "Read the last N lines of a text/log file inside the workspace.",
+      "category": "file_read",
+      "level": 1,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "lines": { "type": "integer", "minimum": 1, "maximum": 2000, "default": 100 }
+        },
+        "required": ["path"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "path": { "type": "string" },
+          "lines": { "type": "array", "items": { "type": "string" } },
+          "total_lines": { "type": "integer" },
+          "truncated": { "type": "boolean" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-logs-1", "device_id": "<device_id>", "operation": "dev.logs", "arguments": { "path": "logs/app.log", "lines": 50 } }
+      ]
+    },
+    {
+      "name": "dev.tools",
+      "title": "Discover installed development tools",
+      "description": "Discover installed development tools and versions (dotnet, node, npm, python, git, cargo, rustc, go, java, gcc, cl, msbuild, cmake, make, docker, ...). Only known version/flag queries are executed - no arbitrary commands.",
+      "category": "terminal",
+      "level": 1,
+      "destructive": false,
+      "input_schema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "checked_at": { "type": "string" },
+          "tools": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": { "type": "string" },
+                "available": { "type": "boolean" },
+                "version": { "type": "string" },
+                "source": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-tools-1", "device_id": "<device_id>", "operation": "dev.tools", "arguments": {} }
+      ]
+    },
+    {
+      "name": "build.run",
+      "title": "Run a project build",
+      "description": "Run an allowlisted build command inside the workspace (for example: dotnet build, npm run build, cargo build, go build, cmake --build ., make, msbuild, tsc). Commands outside the build allowlist are rejected; use terminal.exec for those.",
+      "category": "project_build",
+      "level": 1,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "command": { "type": "string", "description": "Allowlisted build command line." },
+          "cwd": { "type": "string", "default": ".", "description": "Working directory inside the workspace." },
+          "timeout_ms": { "type": "integer", "minimum": 1000, "maximum": 1800000, "default": 300000 }
+        },
+        "required": ["command"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "command": { "type": "string" },
+          "cwd": { "type": "string" },
+          "exit_code": { "type": "integer" },
+          "stdout": { "type": "string" },
+          "stderr": { "type": "string" },
+          "timed_out": { "type": "boolean" },
+          "duration_ms": { "type": "integer" },
+          "truncated": { "type": "boolean" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-build-1", "device_id": "<device_id>", "operation": "build.run", "arguments": { "command": "dotnet build", "timeout_ms": 300000 } }
+      ]
+    },
+    {
+      "name": "test.run",
+      "title": "Run project tests",
+      "description": "Run an allowlisted test command inside the workspace (for example: dotnet test, npm test, pytest, python -m pytest, cargo test, go test, vitest, jest, mvn test, gradle test). Commands outside the test allowlist are rejected.",
+      "category": "project_test",
+      "level": 1,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "command": { "type": "string" },
+          "cwd": { "type": "string", "default": "." },
+          "timeout_ms": { "type": "integer", "minimum": 1000, "maximum": 1800000, "default": 600000 }
+        },
+        "required": ["command"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "command": { "type": "string" },
+          "cwd": { "type": "string" },
+          "exit_code": { "type": "integer" },
+          "stdout": { "type": "string" },
+          "stderr": { "type": "string" },
+          "timed_out": { "type": "boolean" },
+          "duration_ms": { "type": "integer" },
+          "truncated": { "type": "boolean" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-test-1", "device_id": "<device_id>", "operation": "test.run", "arguments": { "command": "dotnet test" } }
+      ]
+    },
+    {
+      "name": "terminal.exec",
+      "title": "Execute a development command",
+      "description": "Execute a command without a shell and return exit code, stdout and stderr. Commands are classified by a local command policy: allowlisted development commands run automatically (when the terminal category is enabled); other commands, dependency installs and network commands require explicit local approval; shell wrappers and system/security/installation tools are restricted and always refused. Working directory must be inside the workspace. Output is capped and the process is killed on timeout or cancellation.",
+      "category": "terminal",
+      "level": 1,
+      "dynamic_level": "Level 2 for commands outside the allowlist, dependency installs, inline code evaluation (-e/-c), network commands and running project scripts. Level 3 (always refused) for shells, system configuration, security tooling and system-wide installers.",
+      "destructive": true,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "command": { "type": "string", "minLength": 1, "description": "Command line. Parsed into an executable and arguments; never passed to cmd.exe or PowerShell." },
+          "cwd": { "type": "string", "default": ".", "description": "Working directory inside the workspace." },
+          "timeout_ms": { "type": "integer", "minimum": 1000, "maximum": 1800000, "default": 120000 },
+          "max_output_bytes": { "type": "integer", "minimum": 1024, "maximum": 1048576, "default": 65536 }
+        },
+        "required": ["command"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "command": { "type": "string" },
+          "cwd": { "type": "string" },
+          "exit_code": { "type": "integer" },
+          "stdout": { "type": "string" },
+          "stderr": { "type": "string" },
+          "timed_out": { "type": "boolean" },
+          "duration_ms": { "type": "integer" },
+          "truncated": { "type": "boolean" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-term-1", "device_id": "<device_id>", "operation": "terminal.exec", "arguments": { "command": "git status --short" } }
+      ]
+    },
+    {
+      "name": "terminal.open",
+      "title": "Open an interactive terminal window",
+      "description": "Open a visible interactive terminal window on the desktop at a directory inside the workspace (Windows Terminal if available, otherwise PowerShell). Requires local approval. This opens a window for the local user; it does not give the AI an interactive shell.",
+      "category": "terminal",
+      "level": 2,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": { "path": { "type": "string", "default": "." } },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "opened": { "type": "boolean" },
+          "terminal": { "type": "string" },
+          "path": { "type": "string" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-termopen-1", "device_id": "<device_id>", "operation": "terminal.open", "arguments": { "path": "." } }
+      ]
+    },
+    {
+      "name": "app.list",
+      "title": "List visible applications",
+      "description": "List running applications that have a visible top-level window (pid, process name, window title).",
+      "category": "app_interaction",
+      "level": 1,
+      "destructive": false,
+      "input_schema": { "type": "object", "properties": {}, "additionalProperties": false },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "count": { "type": "integer" },
+          "apps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pid": { "type": "integer" },
+                "name": { "type": "string" },
+                "title": { "type": "string" }
+              }
+            }
+          }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-apps-1", "device_id": "<device_id>", "operation": "app.list", "arguments": {} }
+      ]
+    },
+    {
+      "name": "app.focus",
+      "title": "Focus an application window",
+      "description": "Bring a visible application window to the foreground by pid or window-title substring. Requires local approval.",
+      "category": "app_interaction",
+      "level": 2,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "pid": { "type": "integer" },
+          "title": { "type": "string", "description": "Case-insensitive substring of the window title." }
+        },
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "focused": { "type": "boolean" },
+          "pid": { "type": "integer" },
+          "title": { "type": "string" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-focus-1", "device_id": "<device_id>", "operation": "app.focus", "arguments": { "title": "Notepad" } }
+      ]
+    },
+    {
+      "name": "app.launch",
+      "title": "Launch a desktop application",
+      "description": "Launch an allowlisted desktop application (notepad, code, explorer, calc). Arguments must not reference paths outside the workspace. Requires local approval and is always visible on the desktop.",
+      "category": "app_interaction",
+      "level": 2,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": {
+          "application": { "type": "string", "enum": ["notepad", "code", "explorer", "calc"] },
+          "arguments": { "type": "array", "items": { "type": "string" }, "default": [] }
+        },
+        "required": ["application"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "launched": { "type": "boolean" },
+          "application": { "type": "string" },
+          "pid": { "type": "integer" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-launch-1", "device_id": "<device_id>", "operation": "app.launch", "arguments": { "application": "notepad", "arguments": ["README.md"] } }
+      ]
+    },
+    {
+      "name": "app.open",
+      "title": "Open a file or folder with its default application",
+      "description": "Open a file or directory inside the workspace with its Windows shell association (visible on the desktop). Requires local approval.",
+      "category": "app_interaction",
+      "level": 2,
+      "destructive": false,
+      "input_schema": {
+        "type": "object",
+        "properties": { "path": { "type": "string" } },
+        "required": ["path"],
+        "additionalProperties": false
+      },
+      "output_schema": {
+        "type": "object",
+        "properties": {
+          "opened": { "type": "boolean" },
+          "path": { "type": "string" }
+        }
+      },
+      "examples": [
+        { "task_id": "ex-open-1", "device_id": "<device_id>", "operation": "app.open", "arguments": { "path": "docs" } }
+      ]
+    }
+  ]
+}

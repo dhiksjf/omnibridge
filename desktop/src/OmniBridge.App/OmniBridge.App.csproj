@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <RootNamespace>OmniBridge.App</RootNamespace>
+    <AssemblyName>OmniBridge</AssemblyName>
+    <ApplicationIcon>..\..\windows\OmniBridge.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
+    <Version>1.0.0</Version>
+    <FileVersion>1.0.0.0</FileVersion>
+    <InformationalVersion>1.0.0</InformationalVersion>
+    <Company>OmniBridge</Company>
+    <Product>OmniBridge</Product>
+    <AssemblyTitle>OmniBridge Desktop Agent</AssemblyTitle>
+    <NeutralLanguage>en</NeutralLanguage>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <NoWarn>$(NoWarn);CA1416;WFO1000;WFO5001</NoWarn>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OmniBridge.Core\OmniBridge.Core.csproj" />
+    <EmbeddedResource Include="..\..\windows\OmniBridge.ico" LogicalName="OmniBridge.App.OmniBridge.ico" Link="Resources\OmniBridge.ico" />
+  </ItemGroup>
+
+</Project>

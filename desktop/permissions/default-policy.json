@@ -1,0 +1,127 @@
+{
+  "schema": "omnibridge.permission-policy.v1",
+  "description": "Default permission policy shipped with OmniBridge. Levels: 1 = automatic, 2 = approval required, 3 = restricted (never auto-authorized, cannot be enabled remotely). Only the enabled flag of level 1 and level 2 categories can be changed by the device owner; levels are fixed by the tool catalog.",
+  "levels": {
+    "1": "automatic",
+    "2": "approval_required",
+    "3": "restricted"
+  },
+  "categories": [
+    {
+      "id": "file_read",
+      "name": "File reading",
+      "level": 1,
+      "enabled": true,
+      "note": "fs.list, fs.stat, fs.read, fs.search, project.report, dev.inspect, dev.logs inside the workspace. Outside-workspace paths escalate to level 2 approval. Sensitive files are restricted."
+    },
+    {
+      "id": "file_create",
+      "name": "File creation",
+      "level": 1,
+      "enabled": true,
+      "note": "fs.write for new files and fs.mkdir inside the workspace. Overwriting an existing file escalates to file_edit (level 2)."
+    },
+    {
+      "id": "file_edit",
+      "name": "File editing",
+      "level": 2,
+      "enabled": true,
+      "note": "fs.edit, fs.rename, fs.copy, fs.move and overwrites through fs.write. Always requires user approval."
+    },
+    {
+      "id": "file_delete",
+      "name": "File deletion",
+      "level": 2,
+      "enabled": true,
+      "note": "fs.delete. Requires approval, never touches the workspace root."
+    },
+    {
+      "id": "project_build",
+      "name": "Project builds",
+      "level": 1,
+      "enabled": true,
+      "note": "build.run. Only commands on the build allowlist run; anything else is COMMAND_NOT_ALLOWED."
+    },
+    {
+      "id": "project_test",
+      "name": "Project testing",
+      "level": 1,
+      "enabled": true,
+      "note": "test.run. Only commands on the test allowlist run; anything else is COMMAND_NOT_ALLOWED."
+    },
+    {
+      "id": "app_interaction",
+      "name": "Application interaction",
+      "level": 2,
+      "enabled": true,
+      "note": "app.list is read-only (level 1). app.focus, app.launch and app.open require approval."
+    },
+    {
+      "id": "terminal",
+      "name": "Terminal operations",
+      "level": 1,
+      "enabled": true,
+      "note": "dev.tools and terminal.exec. Allowlisted read-only/version commands run automatically; installs, network access, inline evaluation and arbitrary scripts require approval; shells and system administration tools are blocked; terminal.open requires approval."
+    },
+    {
+      "id": "network",
+      "name": "Network access",
+      "level": 2,
+      "enabled": true,
+      "note": "Network-capable terminal commands (curl, wget, git push/pull/fetch, ssh, package downloads) always require approval."
+    },
+    {
+      "id": "installation",
+      "name": "Installation operations",
+      "level": 3,
+      "enabled": false,
+      "note": "Restricted. Installers and package-management commands are always refused with RESTRICTED_OPERATION."
+    },
+    {
+      "id": "system_config",
+      "name": "System configuration",
+      "level": 3,
+      "enabled": false,
+      "note": "Restricted. Registry, service, firewall, scheduled task and system configuration changes are always refused with RESTRICTED_OPERATION."
+    }
+  ],
+  "sensitive_file_patterns": [
+    ".env",
+    ".env.*",
+    "*.pem",
+    "*.key",
+    "*.pfx",
+    "*.p12",
+    "id_rsa",
+    "id_rsa.*",
+    "id_ed25519",
+    "id_ed25519.*",
+    "id_ecdsa",
+    "id_dsa",
+    ".npmrc",
+    ".pypirc",
+    ".netrc",
+    ".git-credentials",
+    "credentials*",
+    "secrets*",
+    "*.kdbx",
+    "*.keystore",
+    "*.jks",
+    "shadow",
+    "master.key"
+  ],
+  "blocked_commands": [
+    "cmd", "powershell", "pwsh", "wscript", "cscript", "mshta", "reg", "regedit", "regedt32", "sc", "net", "net1",
+    "netsh", "schtasks", "bcdedit", "diskpart", "format", "vssadmin", "icacls", "takeown", "winget", "choco", "scoop",
+    "msiexec", "certutil", "bitsadmin", "rundll32", "regsvr32", "bash", "sh", "zsh", "wsl", "taskkill", "shutdown",
+    "restart-computer", "stop-computer", "wmic", "fsutil", "cipher", "auditpol", "secedit", "gpupdate", "gpresult",
+    "installutil", "at", "runas", "mmc", "wevtutil", "ntdsutil", "psexec", "psexecsvc", "procdump", "procexp",
+    "tscon", "qwinsta", "control", "dcomcnfg", "eventvwr", "taskschd", "services", "lusrmgr", "secpol", "gpedit",
+    "diskmgmt", "devmgmt", "firewall", "wf", "appwiz", "systempropertiesadvanced", "ncpa", "compmgmt", "perfmon",
+    "resmon", "msconfig", "cleanmgr", "sigverif", "verifier", "sfc", "dism", "bootrec", "chkdsk", "cacls", "subinacl",
+    "setx", "mmagent", "mimikatz"
+  ],
+  "blocked_script_extensions": [
+    ".cmd", ".bat", ".ps1", ".psm1", ".vbs", ".vbe", ".wsf", ".wsh", ".msi", ".msp", ".scr", ".hta", ".lnk"
+  ]
+}

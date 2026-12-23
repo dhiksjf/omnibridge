@@ -1,0 +1,48 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  server:
+    name: relay (build + tests)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build (syncs shared protocol catalog, compiles TypeScript)
+        run: npm run build
+
+      - name: Run server test suite
+        run: npm test
+
+  desktop:
+    name: desktop core (tests + build)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Run OmniBridge.Core tests
+        run: dotnet run --project tests/desktop/OmniBridge.Tests/OmniBridge.Tests.csproj -c Release
+
+      - name: Build desktop agent
+        run: dotnet build desktop/src/OmniBridge.App/OmniBridge.App.csproj -c Release

@@ -1,0 +1,55 @@
+# Koyeb declarative configuration for the OmniBridge relay (optional - scripts/deploy-koyeb.mjs
+# drives the same settings through the Koyeb REST API and works without this file).
+#
+# App:     omnibridge   (new app, does not touch any other app or service)
+# Service: relay        (web, free instance in fra, scales 0..1, port 8000)
+#
+# Apply with:  koyeb.yaml is read by `koyeb` CLI style tooling / kept as reference for the API body.
+services:
+  - name: relay
+    type: web
+    routes:
+      - path: /
+        port: 8000
+    ports:
+      - port: 8000
+        protocol: http
+    git:
+      repository: github.com/dhiksjf/omnibridge
+      branch: main
+      docker:
+        dockerfile: deployment/Dockerfile
+    instance_types:
+      - type: free
+        scopes:
+          - region:fra
+    regions:
+      - fra
+    scalings:
+      - min: 0
+        max: 1
+    health_checks:
+      - http:
+          path: /health
+          port: 8000
+        grace_period: 30
+        interval: 30
+        timeout: 10
+        restart_limit: 3
+    env:
+      - key: PORT
+        value: "8000"
+        scopes:
+          - region:fra
+      - key: NODE_ENV
+        value: production
+        scopes:
+          - region:fra
+      - key: OMNI_DATA_DIR
+        value: /data
+        scopes:
+          - region:fra
+      - key: LOG_LEVEL
+        value: info
+        scopes:
+          - region:fra
